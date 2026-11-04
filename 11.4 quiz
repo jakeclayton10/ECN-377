@@ -1,0 +1,150 @@
+# =====================================================================
+#  PROBLEM SET 11 CALCULATOR  (#1, 2, 3, 4, 6, 7, 9, 11, 14, 16, 17)
+#  How to use: find the question, change the numbers / names in the
+#  "PLUG IN" lines, then select that block and run it (Ctrl/Cmd+Enter).
+#  Every answer prints already rounded to the hundredths.
+# =====================================================================
+
+if (!require(wooldridge)) install.packages("wooldridge")
+library(wooldridge)
+
+r2 <- function(label, x) cat(label, "=", format(round(x, 2), nsmall = 2), "\n")
+
+
+# ---------------------------------------------------------------------
+# #1  LOG-LEVEL, several x's change at once
+#     %dY ~ 100 * (b1*dx1 + b2*dx2 + ...)
+#     Type negative slopes WITH the minus sign. A FALL in x is negative.
+# ---------------------------------------------------------------------
+slopes1 <- c(0.039, -0.037)   # PLUG IN c(b1, b2, ...)  (no intercept)
+dx1     <- c(2, 3)            # PLUG IN c(change in x1, change in x2, ...)
+
+r2("Q1 ANSWER: % change in y", 100 * sum(slopes1 * dx1))
+
+
+# ---------------------------------------------------------------------
+# #2  % change in predicted wage from a real log(wage) regression
+#     %dY ~ 100 * (b_exper*dexper + b_tenure*dtenure)
+# ---------------------------------------------------------------------
+dat2 <- wage1                                    # PLUG IN dataset
+f2   <- log(wage) ~ educ + exper + tenure        # PLUG IN formula
+chg2 <- c(exper = 2, tenure = 1)                 # PLUG IN c(variable = change, ...)
+
+reg2 <- lm(f2, data = dat2)
+print(round(coef(reg2), 4))
+r2("Q2 ANSWER: % change in wage", 100 * sum(coef(reg2)[names(chg2)] * chg2))
+
+
+# ---------------------------------------------------------------------
+# #3  Predicted wage in DOLLARS from a log(wage) regression
+#     predict log(wage), then undo the log with exp()
+# ---------------------------------------------------------------------
+dat3 <- wage1                                             # PLUG IN dataset
+f3   <- log(wage) ~ educ + exper + tenure                 # PLUG IN formula
+new3 <- data.frame(educ = 12, exper = 10, tenure = 3)     # PLUG IN values
+
+reg3 <- lm(f3, data = dat3)
+r2("Q3 predicted log(wage)", predict(reg3, newdata = new3))
+r2("Q3 ANSWER: predicted wage ($)", exp(predict(reg3, newdata = new3)))
+# If Y is NOT logged, the answer is just predict(reg3, newdata = new3).
+
+
+# ---------------------------------------------------------------------
+# #4  CONCEPT: what is ALWAYS true after OLS (with an intercept)? (select all)
+#     YES: sample average of the residuals is 0
+#     YES: sample covariance between EACH X_j and the residuals is 0
+#     YES: regression passes through the point of means
+#          (Ybar = b0 + b1*X1bar + ... + bK*XKbar)
+#     NO : covariance between Y and the residuals is 0
+#          (it's Y-HAT that's uncorrelated with the residuals, not Y)
+#     NO : every residual is 0 in a large sample
+# ---------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------
+# #6  Sample mean of y from the point of means
+#     ybar = b0 + b1*x1bar + b2*x2bar + ...
+# ---------------------------------------------------------------------
+b6    <- c(3.6, 0.8, -1.2)   # PLUG IN c(intercept, b1, b2, ...)
+xbar6 <- c(4.6, 2.9)         # PLUG IN c(x1bar, x2bar, ...)
+
+r2("Q6 ANSWER: ybar", b6[1] + sum(b6[-1] * xbar6))
+# Reverse version (given ybar, find the intercept): b0 = ybar - sum(b * xbar)
+
+
+# ---------------------------------------------------------------------
+# #7  CONCEPT: which violate MLR3 (perfect collinearity)? (select all)
+#     YES: voteA on expendA, expendB, totexpend  (totexpend = expendA + expendB)
+#     YES: wage on income in dollars AND income in thousands (one = 1000 x other)
+#     YES: 5 independent variables on only 4 observations (need n >= k + 1)
+#     NO : educ and exper that just vary across workers
+#     NO : ACT and hsGPA correlated but NOT perfectly (high correlation is OK)
+#     Rule: perfect collinearity = one X is an exact linear function of others,
+#     or too few observations.
+# ---------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------
+# #9  CONCEPT: what makes MLR4 (zero conditional mean) fail?
+#     ANSWER: "A variable that affects Y and is correlated with X1 is left
+#              out of the regression."  (omitted variable -> endogeneity)
+#     NOT: changing units of Y, high-but-not-perfect correlation, small n.
+# ---------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------
+# #11  Formula (3.23): b1_tilde = b1_hat + b2_hat * d1_tilde
+#      Solve for whichever piece is missing (leave the unknown as NA).
+# ---------------------------------------------------------------------
+b1_tilde <- -0.33   # PLUG IN simple-regression slope   (NA if unknown)
+b1_hat   <- NA      # PLUG IN multiple-regression slope (NA if unknown)
+b2_hat   <- 1.47    # PLUG IN beta2 hat
+d1_tilde <- 0.89    # PLUG IN delta1 tilde
+
+if (is.na(b1_hat))   r2("Q11 ANSWER: b1_hat (multiple)", b1_tilde - b2_hat * d1_tilde)
+if (is.na(b1_tilde)) r2("Q11 ANSWER: b1_tilde (simple)", b1_hat + b2_hat * d1_tilde)
+# Omitted-variable BIAS version: bias = b2 * d1
+
+
+# ---------------------------------------------------------------------
+# #14  b2_hat * d1_tilde from real data (bwght)
+#      b2_hat  = faminc coef from  bwght ~ cigs + faminc
+#      d1_tilde = cigs slope from  faminc ~ cigs
+# ---------------------------------------------------------------------
+dat14 <- bwght      # PLUG IN dataset
+y14   <- "bwght"    # PLUG IN Y
+x1_14 <- "cigs"     # PLUG IN included variable (X1)
+x2_14 <- "faminc"   # PLUG IN omitted variable (X2)
+
+multi14  <- lm(as.formula(paste(y14, "~", x1_14, "+", x2_14)), data = dat14)
+delta14  <- lm(as.formula(paste(x2_14, "~", x1_14)), data = dat14)
+simple14 <- lm(as.formula(paste(y14, "~", x1_14)), data = dat14)
+
+b2_14 <- coef(multi14)[x2_14]
+d1_14 <- coef(delta14)[x1_14]
+cat("Q14 b2_hat =", round(b2_14, 4), "  d1_tilde =", round(d1_14, 4), "\n")
+r2("Q14 ANSWER: b2_hat * d1_tilde", b2_14 * d1_14)
+r2("Q14 check (simple slope - multiple slope)",
+   coef(simple14)[x1_14] - coef(multi14)[x1_14])
+
+
+# ---------------------------------------------------------------------
+# #16 / #17  CONCEPT: sign of omitted-variable bias = sign(b2) x sign(corr)
+#
+#                     corr(X1,X2) > 0     corr(X1,X2) < 0
+#        b2 > 0       UPWARD              DOWNWARD
+#        b2 < 0       DOWNWARD            UPWARD
+#
+#     #16: X2 lowers Y (b2 < 0), negatively correlated -> (-)(-) = BIASED UPWARD
+#     #17: land quality raises yield (+), more fertilizer on better land (+)
+#          -> (+)(+) = OVERSTATES the effect (upward bias)
+#     Run the block below to check any combo:
+# ---------------------------------------------------------------------
+b2_sign   <- -1   # PLUG IN +1 if omitted var RAISES Y, -1 if it LOWERS Y
+corr_sign <- -1   # PLUG IN +1 if positively correlated with X1, -1 if negative
+
+bias_sign <- b2_sign * corr_sign
+cat("Q16/17 ANSWER:", ifelse(bias_sign > 0, "biased UPWARD (overstates)",
+                             ifelse(bias_sign < 0, "biased DOWNWARD (understates)",
+                                    "unbiased")), "\n")
+# If either is zero (X2 doesn't affect Y, or X2 uncorrelated with X1): UNBIASED.
