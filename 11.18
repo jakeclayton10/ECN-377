@@ -1,0 +1,79 @@
+# =====================================================================
+#  T-TEST QUIZ CALCULATOR  (#1, 3, 4, 7, 14, 17, 20)
+#  Change the PLUG IN lines, select the block, run it (Cmd+Enter).
+# =====================================================================
+
+if (!require(wooldridge)) install.packages("wooldridge")
+library(wooldridge)
+
+
+# ---------------------------------------------------------------------
+# #1  CONCEPT: why t and not N(0,1)?
+#     ANSWER: se replaces the unknown sigma with sigma-hat, which varies
+#     from sample to sample.  (sd uses true sigma -> Normal; se -> t)
+# ---------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------
+# #3  Degrees of freedom:  df = n - K - 1   (K = # of x's, no intercept)
+# ---------------------------------------------------------------------
+n <- 126   # PLUG IN
+K <- 3     # PLUG IN
+n - K - 1
+
+
+# ---------------------------------------------------------------------
+# #4  t-statistic:  t = (b - null) / se    (null is usually 0)
+# ---------------------------------------------------------------------
+b    <- 2.63   # PLUG IN estimate
+se   <- 0.81   # PLUG IN standard error
+null <- 0      # PLUG IN hypothesized value (H0: beta = null)
+round((b - null) / se, 2)
+
+
+# ---------------------------------------------------------------------
+# #7  Reject or not?  Critical value c and the decision
+#     H1: beta > 0  -> reject if t >  c
+#     H1: beta < 0  -> reject if t < -c
+#     H1: beta != 0 -> reject if |t| > c   (two-sided)
+# ---------------------------------------------------------------------
+t     <- 1.52      # PLUG IN t-stat
+df    <- 25        # PLUG IN df
+alpha <- 0.05      # PLUG IN level (0.05, 0.01, 0.10)
+side  <- ">"       # PLUG IN ">", "<", or "two"
+
+c_val <- if (side == "two") qt(1 - alpha/2, df) else qt(1 - alpha, df)
+round(c_val, 2)    # critical value (matches the 1.71 in the question)
+if (side == ">")   print(ifelse(t >  c_val,     "REJECT H0", "FAIL TO REJECT H0"))
+if (side == "<")   print(ifelse(t < -c_val,     "REJECT H0", "FAIL TO REJECT H0"))
+if (side == "two") print(ifelse(abs(t) > c_val, "REJECT H0", "FAIL TO REJECT H0"))
+# p-value, if asked:
+#   one-sided >: 1 - pt(t, df)    one-sided <: pt(t, df)    two-sided: 2*(1 - pt(abs(t), df))
+
+
+# ---------------------------------------------------------------------
+# #14  t-stat from a dataset regression
+#      summary(reg)$coefficients columns: 1 Estimate, 2 Std.Error, 3 t value, 4 p-value
+# ---------------------------------------------------------------------
+reg <- lm(bwght ~ cigs + faminc, data = bwght)   # PLUG IN formula + data
+summary(reg)$coefficients                        # the whole table
+round(summary(reg)$coefficients["cigs", 3], 2)   # PLUG IN variable name
+nobs(reg) - length(coef(reg))                    # df for this regression
+
+
+# ---------------------------------------------------------------------
+# #17  Rescaling x
+#      x in percent -> decimal (x divided by 100): slope * 100
+#      x in decimal -> percent (x multiplied by 100): slope / 100
+#      y multiplied by c: slope * c
+# ---------------------------------------------------------------------
+slope <- 0.251   # PLUG IN
+round(slope * 100, 2)
+
+
+# ---------------------------------------------------------------------
+# #20  Predicted level from a log(y) model: exp(predict(...))
+#      Type the raw x values; R takes log(sqrft) for you.
+# ---------------------------------------------------------------------
+reg20 <- lm(log(price) ~ log(sqrft) + bdrms, data = hprice1)   # PLUG IN
+round(exp(predict(reg20, newdata = data.frame(sqrft = 2000, bdrms = 3))), 2)   # PLUG IN values
